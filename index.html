@@ -276,7 +276,7 @@ const BADGES={premium:["Premium",'<path d="M2 20h20M4 20 2 8l6 4 4-8 4 8 6-4-2 1
 const PLAT=["discord","youtube","instagram","tiktok","x","spotify","github","telegram","twitch","steam","roblox","snapchat","reddit","pinterest","soundcloud","linkedin","facebook","whatsapp","gmail"];
 const ICON_PLAY='<path d="M8 4.5l11 7.5-11 7.5z"/>';
 const ICON_PAUSE='<path d="M7.5 4.5h3.2v15H7.5zM13.3 4.5h3.2v15h-3.2z"/>';
-let S=Object.assign({},DEF,serverProfile,window.__S||{});
+let S=Object.assign({},DEF,window.__S||{},serverProfile);
 const $=i=>document.getElementById(i);
 const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const isVid=u=>/^data:video|\.(mp4|webm|mov|m4v|ogv)(\?|#|$)/i.test(u||'');
