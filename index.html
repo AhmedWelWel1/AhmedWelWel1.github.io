@@ -13,12 +13,12 @@ html,body{height:100%;background:#07050c;color:var(--text);font-family:'Space Gr
 #bgimg,#bgvid{position:fixed;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;background-size:cover;background-position:center;display:none}
 canvas#bg{position:fixed;inset:0;z-index:0}
 #vig{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,.75) 100%)}
-#enter{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(5,3,10,.7);backdrop-filter:blur(18px);transition:opacity .8s}
+#enter{display:none!important}
 #enter span{font-family:'JetBrains Mono',monospace;font-size:clamp(16px,3vw,22px);letter-spacing:.3em;animation:pulse 2s infinite}
 #enter.hide{opacity:0;pointer-events:none}
 @keyframes pulse{50%{opacity:.35}}
 main{position:relative;z-index:2;height:100%;display:flex;align-items:center;justify-content:center;padding:16px;perspective:1000px}
-.card{width:100%;max-width:440px;padding:34px 26px 22px;border-radius:22px;border:1px solid transparent;text-align:center;transform-style:preserve-3d;transition:transform .15s ease-out;opacity:0}
+.card{width:100%;max-width:440px;padding:34px 26px 22px;border-radius:22px;border:1px solid transparent;text-align:center;transform-style:preserve-3d;transition:transform .15s ease-out;opacity:1}
 .card.show{opacity:1;transition:transform .15s ease-out,opacity .9s}
 .avatar{position:relative;width:104px;height:104px;margin:0 auto 14px}
 .avatar .ring{position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(var(--accent),var(--accent2),var(--accent));animation:spin 4s linear infinite;filter:blur(1px)}
@@ -262,7 +262,8 @@ ol.steps code{font-family:'JetBrains Mono',monospace;color:#e9d5ff;background:rg
 
 <script>
 (async()=>{
-let serverProfile={};try{const response=await fetch("/api/profile",{cache:"no-store",credentials:"same-origin"});if(response.ok){const body=await response.json();serverProfile=body.profile||{};serverProfile.views=body.views??serverProfile.views??0}}catch{}
+let serverProfile={},profileLoaded=false;
+const profileReady=fetch("/api/profile",{cache:"no-store",credentials:"same-origin"}).then(async response=>{if(!response.ok)return false;const body=await response.json();serverProfile=body.profile||{};serverProfile.views=body.views??serverProfile.views??0;profileLoaded=true;return true}).catch(()=>false);
 const DEF={name:"yourname",avatar:"",letter:"Y",bio:["gamer / developer / night owl","i don't sleep, i respawn","dm me on discord"],loc:"Cairo, EG",views:12847,vapi:"",foot:"made by yourname",enter:"[ click to enter ]",c1:"#a855f7",c2:"#ec4899",bgc:"#07050c",bgimg:"",bgo:70,particles:true,vignette:false,tilt:true,trail:true,
 cardc:"#000000",cardA:0,blur:0,boxA:20,border:false,glow:false,
 nfont:"Space Grotesk",nsize:30,nglow:true,
@@ -476,18 +477,19 @@ if($('editor')){
  $('close').onclick=()=>ed.classList.remove('open');
  addEventListener('keydown',e=>{if(document.body.classList.contains('admin')&&e.key.toLowerCase()==='e'&&!/input|textarea|select/i.test(document.activeElement.tagName))ed.classList.toggle('open')});
  $('reset').onclick=()=>{if(!confirm('Reset the profile to its defaults?'))return;S=JSON.parse(JSON.stringify(DEF));render();syncEditor();$('saveCloud').click()};
- $('saveCloud').onclick=async()=>{const b=$('saveCloud');b.disabled=true;b.textContent='Saving…';try{const r=await fetch('/api/profile',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)});if(!r.ok)throw new Error(r.status===401?'Session expired. Log in again.':'Save failed ('+r.status+').');b.textContent='Saved ✓';setTimeout(()=>{b.textContent='Save Changes';b.disabled=false},1800)}catch(e){b.textContent=e.message||'Save failed';setTimeout(()=>{b.textContent='Save Changes';b.disabled=false},3000)}};
+ $('saveCloud').onclick=async()=>{const b=$('saveCloud');b.disabled=true;b.textContent='Saving…';try{if(!profileLoaded)throw new Error('Profile data did not load. Refresh and try again.');const r=await fetch('/api/profile',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)});if(!r.ok)throw new Error(r.status===401?'Session expired. Log in again.':'Save failed ('+r.status+').');b.textContent='Saved ✓';setTimeout(()=>{b.textContent='Save Changes';b.disabled=false},1800)}catch(e){b.textContent=e.message||'Save failed';setTimeout(()=>{b.textContent='Save Changes';b.disabled=false},3000)}};
  function syncEditor(){for(const k of ['name','avatar','letter','loc','foot','enter','c1','c2','bgc','bgimg','cardc','dname','dstatus','davatar','mtitle','martist','mcover','maudio','ltext','ltcolor','ltfont','lmode']){const el=$('e_'+k);if(el)el.value=Array.isArray(S[k])?S[k].join('\n'):(S[k]??'')}for(const k of ['views','bgo','cardA','blur','boxA','nsize','mvol','ltsize']){const el=$('e_'+k);if(el)el.value=S[k]??0}for(const k of ['particles','vignette','tilt','trail','border','glow','dshow','mshow','nglow','boxMusic','boxLinks','boxDiscord','boxBadges']){const el=$('e_'+k);if(el)el.checked=!!S[k]}const bio=$('e_bio');if(bio)bio.value=(S.bio||[]).join('\n');const nf=$('e_nfont');if(nf){nf.value=[...nf.options].some(o=>o.value===S.nfont)?S.nfont:'__custom';$('e_nfontc').value=nf.value==='__custom'?S.nfont:''}drawLinks()}
  const gate=$('authGate'),form=$('authCard'),wantsEdit=new URLSearchParams(location.search).get('edit')==='1';
  function showGate(error=''){$('authError').textContent=error;gate.hidden=false;setTimeout(()=>$('adminPassword').focus(),0)}
  function enableEditor(){document.body.classList.add('admin');gate.hidden=true;syncEditor();ed.classList.add('open')}
- async function checkSession(){if(!wantsEdit)return;try{const r=await fetch('/api/session',{cache:'no-store',credentials:'same-origin'});if(r.ok){enableEditor();return}}catch{}showGate()}
- form.onsubmit=async e=>{e.preventDefault();$('authError').textContent='';const password=$('adminPassword').value;try{const r=await fetch('/api/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})});if(!r.ok)throw new Error(r.status===429?'Too many attempts. Try again later.':r.status===503?'Cloudflare Worker is not configured yet.':'Incorrect password.');$('adminPassword').value='';enableEditor()}catch(err){$('authError').textContent=err.message||'Unable to log in.'}};
+ async function checkSession(){if(!wantsEdit)return;await profileReady;if(profileLoaded){S=Object.assign({},DEF,window.__S||{},serverProfile);render()}try{const r=await fetch('/api/session',{cache:'no-store',credentials:'same-origin'});if(r.ok){enableEditor();return}}catch{}showGate()}
+ form.onsubmit=async e=>{e.preventDefault();$('authError').textContent='';await profileReady;if(!profileLoaded){$('authError').textContent='Profile data could not load. Refresh and try again.';return}S=Object.assign({},DEF,window.__S||{},serverProfile);render();const password=$('adminPassword').value;try{const r=await fetch('/api/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})});if(!r.ok)throw new Error(r.status===429?'Too many attempts. Try again later.':r.status===503?'Cloudflare Worker is not configured yet.':'Incorrect password.');$('adminPassword').value='';enableEditor()}catch(err){$('authError').textContent=err.message||'Unable to log in.'}};
  $('logout').onclick=async()=>{try{await fetch('/api/logout',{method:'POST',credentials:'same-origin'})}finally{document.body.classList.remove('admin');ed.classList.remove('open');gate.hidden=true;history.replaceState(null,'',location.pathname+location.hash)}};
  checkSession();
 }
 render();
 enterProfile(false);
+profileReady.then(()=>{if(!profileLoaded)return;S=Object.assign({},DEF,window.__S||{},serverProfile);render();if(document.body.classList.contains('admin'))syncEditor()});
 })();
 </script>
 </body>
