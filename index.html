@@ -129,7 +129,7 @@ ol.steps code{font-family:'JetBrains Mono',monospace;color:#e9d5ff;background:rg
 <video id="bgvid" muted autoplay loop playsinline></video>
 <canvas id="bg"></canvas>
 <div id="vig"></div>
-<div id="enter"><span id="enterTxt">[ click to enter ]</span></div>
+<div id="enter"><span id="enterTxt">Click to See My Life</span></div>
 <div id="cursor"></div>
 
 <main>
@@ -264,7 +264,7 @@ ol.steps code{font-family:'JetBrains Mono',monospace;color:#e9d5ff;background:rg
 (async()=>{
 let serverProfile={},profileLoaded=false;
 const profileReady=fetch("/api/profile",{cache:"no-store",credentials:"same-origin"}).then(async response=>{if(!response.ok)return false;const body=await response.json();serverProfile=body.profile||{};serverProfile.views=body.views??serverProfile.views??0;profileLoaded=true;return true}).catch(()=>false);
-const DEF={name:"yourname",avatar:"",letter:"Y",bio:["gamer / developer / night owl","i don't sleep, i respawn","dm me on discord"],loc:"Cairo, EG",views:12847,vapi:"",foot:"made by yourname",enter:"[ click to enter ]",c1:"#a855f7",c2:"#ec4899",bgc:"#07050c",bgimg:"",bgo:70,particles:true,vignette:false,tilt:true,trail:true,
+const DEF={name:"yourname",avatar:"",letter:"Y",bio:["gamer / developer / night owl","i don't sleep, i respawn","dm me on discord"],loc:"Cairo, EG",views:12847,vapi:"",foot:"made by yourname",enter:"Click to See My Life",c1:"#a855f7",c2:"#ec4899",bgc:"#07050c",bgimg:"",bgo:70,particles:true,vignette:false,tilt:true,trail:true,
 cardc:"#000000",cardA:0,blur:0,boxA:20,border:false,glow:false,
 nfont:"Space Grotesk",nsize:30,nglow:true,
 boxMusic:true,boxLinks:true,boxDiscord:true,boxBadges:true,
