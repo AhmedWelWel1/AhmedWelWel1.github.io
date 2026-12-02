@@ -250,7 +250,7 @@ ol.steps code{font-family:'JetBrains Mono',monospace;color:#e9d5ff;background:rg
     <label>Track title</label><input type="text" id="e_mtitle">
     <label>Artist</label><input type="text" id="e_martist">
     <label>Volume <output id="o_mvol"></output></label><input type="range" id="e_mvol" min="0" max="100">
-    <p class="hint">The song starts when the visitor clicks the enter screen. The button shows || while it plays and ▶ when it is paused. Click the progress bar to skip forward or back.</p>
+    <p class="hint">The profile appears immediately. If your browser blocks autoplay, press Play to start the song. Click the progress bar to skip forward or back.</p>
   </div>
 
   <div class="grp">
@@ -386,12 +386,13 @@ size();addEventListener('resize',size);
   for(let j=i+1;j<P.length;j++){const q=P[j],d=Math.hypot(p.x-q.x,p.y-q.y);if(d<120){x.strokeStyle=hexA(S.c1,(1-d/120)*.28);x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.stroke()}}}}
  requestAnimationFrame(loop)})();
 
-/* enter */
-$('enter').onclick=function(){if(entered)return;entered=true;this.classList.add('hide');$('card').classList.add('show');typeLoop();countViews();
- document.querySelectorAll('video').forEach(v=>{if(v.src)v.play().catch(()=>{})});
- if(S.maudio){const p=$('aud').play();if(p&&p.then){p.then(()=>setPlayIcon(true)).catch(()=>setPlayIcon(false))}}
- else{setPlayIcon(true)}
- tick()};
+/* Show the profile immediately. Audio starts only after the visitor presses Play. */
+function enterProfile(startMedia){if(entered)return;entered=true;$('enter').classList.add('hide');$('card').classList.add('show');typeLoop();countViews();
+ if(startMedia){document.querySelectorAll('video').forEach(v=>{if(v.src)v.play().catch(()=>{})});
+  if(S.maudio){const p=$('aud').play();if(p&&p.then){p.then(()=>setPlayIcon(true)).catch(()=>setPlayIcon(false))}}
+  else{setPlayIcon(true)}}
+ tick()}
+$('enter').onclick=()=>enterProfile(true);
 
 /* typewriter */
 let li=0,ci=0,del=false,tmo;
@@ -486,6 +487,7 @@ if($('editor')){
  checkSession();
 }
 render();
+enterProfile(false);
 })();
 </script>
 </body>
