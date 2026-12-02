@@ -456,14 +456,25 @@ if($('editor')){
  fs.onchange=()=>{if(fs.value==='__custom'){fc.focus();if(fc.value.trim()){S.nfont=fc.value.trim();render()}return}S.nfont=fs.value;fc.value='';render()};
  fc.oninput=()=>{const v=fc.value.trim();if(v){S.nfont=v;fs.value='__custom'}else{S.nfont=FONTS.includes(fs.value)?fs.value:'Space Grotesk'}render()};
 
+ const MIMES={mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/ogg',aac:'audio/aac',flac:'audio/flac',mp4:'video/mp4',webm:'video/webm',gif:'image/gif',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',avif:'image/avif',svg:'image/svg+xml'};
+ const MAX_UPLOAD=10e6;
+ /* the file is stored as its own KV entry, so the profile only keeps a small URL */
  const upload=(key)=>{$('f_'+key).onchange=e=>{const f=e.target.files[0];if(!f)return;
-   if(f.size>15e6&&!confirm('This file is '+Math.round(f.size/1e6)+' MB. The exported page will be heavy and slow to load. Continue?')){e.target.value='';return}
-   const rd=new FileReader();rd.onload=()=>{S[key]=rd.result;$('e_'+key).value='';$('e_'+key).placeholder='uploaded: '+f.name;
-     if(key==='maudio'&&(S.mtitle===DEF.mtitle||!S.mtitle)){S.mtitle=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ');$('e_mtitle').value=S.mtitle}
-     if(key==='maudio'&&!S.mshow){S.mshow=true;$('e_mshow').checked=true}
-     render()};rd.readAsDataURL(f)}};
+   const el=$('e_'+key),ph=el.placeholder;
+   if(f.size>MAX_UPLOAD){alert('That file is '+Math.round(f.size/1e6)+' MB. Uploads must be 10 MB or smaller.');e.target.value='';return}
+   const type=f.type||MIMES[(f.name.split('.').pop()||'').toLowerCase()]||'application/octet-stream';
+   el.placeholder='uploading…';
+   fetch('/api/media',{method:'POST',credentials:'same-origin',headers:{'Content-Type':type},body:f})
+     .then(r=>r.json().catch(()=>({})).then(d=>{if(!r.ok)throw new Error(r.status===401?'Session expired. Log in again.':r.status===413?'That file is too large.':'Upload failed ('+r.status+').');return d}))
+     .then(d=>{if(!d||!d.url)throw new Error('Upload failed.');S[key]=d.url;el.value='';el.placeholder='uploaded: '+f.name;
+       if(key==='maudio'&&(S.mtitle===DEF.mtitle||!S.mtitle)){S.mtitle=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ');$('e_mtitle').value=S.mtitle}
+       if(key==='maudio'&&!S.mshow){S.mshow=true;$('e_mshow').checked=true}
+       render()})
+     .catch(err=>{el.placeholder=ph;alert(err.message||'Upload failed.')})
+     .finally(()=>{e.target.value=''})}};
+ const PH={};['avatar','bgimg','davatar','maudio','mcover'].forEach(k=>{const el=$('e_'+k);if(el)PH[k]=el.placeholder});
  ['avatar','bgimg','davatar','maudio','mcover'].forEach(upload);
- document.querySelectorAll('[data-clear]').forEach(b=>b.onclick=()=>{const k=b.dataset.clear;S[k]='';$('e_'+k).value='';$('e_'+k).placeholder='https://...';$('f_'+k).value='';render()});
+ document.querySelectorAll('[data-clear]').forEach(b=>b.onclick=()=>{const k=b.dataset.clear;S[k]='';$('e_'+k).value='';$('e_'+k).placeholder=PH[k]||'https://...';$('f_'+k).value='';render()});
 
  $('e_badges').innerHTML=Object.keys(BADGES).map(k=>'<div class="chk"><input type="checkbox" data-b="'+k+'"'+(S.badges.includes(k)?' checked':'')+'><span>'+BADGES[k][0]+'</span></div>').join('');
  $('e_badges').oninput=e=>{const k=e.target.dataset.b;if(!k)return;
@@ -477,8 +488,8 @@ if($('editor')){
  $('close').onclick=()=>ed.classList.remove('open');
  addEventListener('keydown',e=>{if(document.body.classList.contains('admin')&&e.key.toLowerCase()==='e'&&!/input|textarea|select/i.test(document.activeElement.tagName))ed.classList.toggle('open')});
  $('reset').onclick=()=>{if(!confirm('Reset the profile to its defaults?'))return;S=JSON.parse(JSON.stringify(DEF));render();syncEditor();$('saveCloud').click()};
- $('saveCloud').onclick=async()=>{const b=$('saveCloud');b.disabled=true;b.textContent='Saving…';try{if(!profileLoaded)throw new Error('Profile data did not load. Refresh and try again.');const r=await fetch('/api/profile',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)});if(!r.ok)throw new Error(r.status===401?'Session expired. Log in again.':'Save failed ('+r.status+').');b.textContent='Saved ✓';setTimeout(()=>{b.textContent='Save Changes';b.disabled=false},1800)}catch(e){b.textContent=e.message||'Save failed';setTimeout(()=>{b.textContent='Save Changes';b.disabled=false},3000)}};
- function syncEditor(){for(const k of ['name','avatar','letter','loc','foot','enter','c1','c2','bgc','bgimg','cardc','dname','dstatus','davatar','mtitle','martist','mcover','maudio','ltext','ltcolor','ltfont','lmode']){const el=$('e_'+k);if(el)el.value=Array.isArray(S[k])?S[k].join('\n'):(S[k]??'')}for(const k of ['views','bgo','cardA','blur','boxA','nsize','mvol','ltsize']){const el=$('e_'+k);if(el)el.value=S[k]??0}for(const k of ['particles','vignette','tilt','trail','border','glow','dshow','mshow','nglow','boxMusic','boxLinks','boxDiscord','boxBadges']){const el=$('e_'+k);if(el)el.checked=!!S[k]}const bio=$('e_bio');if(bio)bio.value=(S.bio||[]).join('\n');const nf=$('e_nfont');if(nf){nf.value=[...nf.options].some(o=>o.value===S.nfont)?S.nfont:'__custom';$('e_nfontc').value=nf.value==='__custom'?S.nfont:''}drawLinks()}
+ $('saveCloud').onclick=async()=>{const b=$('saveCloud');b.disabled=true;b.textContent='Saving…';try{if(!profileLoaded)throw new Error('Profile data did not load. Refresh and try again.');const js=JSON.stringify(S);if(js.length>4e6)throw new Error('Profile is '+(js.length/1e6).toFixed(1)+' MB — re-add pasted files with the picker.');const r=await fetch('/api/profile',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:js});if(!r.ok){let why='';try{why=(await r.json()).error||''}catch{}throw new Error(r.status===401?'Session expired. Log in again.':r.status===413||why==='profile too large'?'Profile too large. Remove an upload.':'Save failed ('+r.status+').')}b.textContent='Saved ✓';setTimeout(()=>{b.textContent='Save Changes';b.disabled=false},1800)}catch(e){b.textContent=e.message||'Save failed';setTimeout(()=>{b.textContent='Save Changes';b.disabled=false},3000)}};
+ function syncEditor(){for(const k of ['name','avatar','letter','loc','foot','enter','c1','c2','bgc','bgimg','cardc','dname','dstatus','davatar','mtitle','martist','mcover','maudio','ltext','ltcolor','ltfont','lmode']){const el=$('e_'+k);if(!el)continue;const v=Array.isArray(S[k])?S[k].join('\n'):(S[k]??'');if(String(v).startsWith('data:')){el.value='';el.placeholder='uploaded file'}else{el.value=v;el.placeholder=PH[k]||el.placeholder}}for(const k of ['views','bgo','cardA','blur','boxA','nsize','mvol','ltsize']){const el=$('e_'+k);if(el)el.value=S[k]??0}for(const k of ['particles','vignette','tilt','trail','border','glow','dshow','mshow','nglow','boxMusic','boxLinks','boxDiscord','boxBadges']){const el=$('e_'+k);if(el)el.checked=!!S[k]}const bio=$('e_bio');if(bio)bio.value=(S.bio||[]).join('\n');const nf=$('e_nfont');if(nf){nf.value=[...nf.options].some(o=>o.value===S.nfont)?S.nfont:'__custom';$('e_nfontc').value=nf.value==='__custom'?S.nfont:''}drawLinks()}
  const gate=$('authGate'),form=$('authCard'),wantsEdit=new URLSearchParams(location.search).get('edit')==='1';
  function showGate(error=''){$('authError').textContent=error;gate.hidden=false;setTimeout(()=>$('adminPassword').focus(),0)}
  function enableEditor(){document.body.classList.add('admin');gate.hidden=true;syncEditor();ed.classList.add('open')}
